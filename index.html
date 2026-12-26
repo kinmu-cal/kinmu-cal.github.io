@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>勤務表</title>
+<meta name="robots" content="noindex,nofollow">
+</head>
+<body>
+<p id="m" style="font:17px/1.7 sans-serif;padding:18px;margin:0">読み込み中…</p>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+// 勤務表：LINE の中のアプリ（LINEミニアプリ）の入口。
+// ここは一度置いたら、ふだんは触らない。画面とデータは、組合の Apps Script から受け取る。
+// このページには、組合のデータは入っていない。
+(function(){
+  var LIFF_ID='__LIFF_ID__';   // LINE Developers の「本番用」の LIFF ID
+  var API='https://script.google.com/macros/s/AKfycbzGyjAmLa7qYMDbwUnZZgzdp4uyBdHHSbsluZU4a1DX-QWJpNQbB54dxfPqngyaArwQ/exec';       // 組合の勤務表（Apps Script）の URL
+  function say(t){var m=document.getElementById('m');if(m)m.textContent=t;}
+  var NG='開けませんでした。電波の良い所で、もう一度開いてください。';
+  // LINE の確認が古い時は、1回だけ取り直す
+  function again(){
+    var n=9;
+    try{n=+sessionStorage.getItem('kinmu.reline')||0;sessionStorage.setItem('kinmu.reline',String(n+1));}catch(e){}
+    if(n>=1){say('LINE の確認ができませんでした。いったん閉じて、LINE から開き直してください。');return;}
+    try{liff.logout();}catch(e){}
+    location.reload();
+  }
+  if(!window.liff){say(NG);return;}
+  liff.init({liffId:LIFF_ID}).then(function(){
+    if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return;}
+    var t=liff.getIDToken(),d=liff.getDecodedIDToken();
+    if(!t||!d||!(d.exp*1000>Date.now()+60000))return again();
+    try{sessionStorage.removeItem('kinmu.reline');}catch(e){}
+    window.__LINE={idToken:t,api:API};
+    return fetch(API+'?app=1').then(function(r){if(!r.ok)throw new Error('x');return r.text();}).then(function(h){
+      if(h.indexOf('id="app"')<0)throw new Error('x');
+      document.open();document.write(h);document.close();
+    });
+  }).catch(function(){say(NG);});
+})();
+</script>
+</body>
+</html>
