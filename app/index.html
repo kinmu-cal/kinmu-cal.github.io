@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>勤務表</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1c5fb0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="勤務表">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:#fff;color:#111;font-size:18px;line-height:1.7;-webkit-text-size-adjust:100%}
+header{background:#c6ead9;padding:14px 16px 22px;position:relative}
+header:after{content:"";position:absolute;left:0;right:0;bottom:4px;height:10px;border-top:6px solid #1c5fb0;border-bottom:2px solid #1c5fb0}
+h1{font-size:22px;margin:0}
+main{padding:18px 16px 40px;max-width:560px;margin:0 auto}
+h2{font-size:20px;margin:6px 0 10px}
+p{margin:10px 0}
+.btn{display:block;width:100%;text-align:center;text-decoration:none;font:inherit;font-weight:700;font-size:21px;padding:18px 12px;border-radius:10px;border:2px solid #1c5fb0;background:#1c5fb0;color:#fff;margin:16px 0;cursor:pointer}
+.btn.sub{background:#fff;color:#1c5fb0;font-size:18px;padding:12px}
+ol{padding-left:1.4em;margin:8px 0}
+li{margin:6px 0}
+.note{color:#555;font-size:16px}
+.ok{background:#e9f6ef;border:2px solid #1c5fb0;border-radius:10px;padding:12px 14px;font-weight:700}
+input{width:100%;font:inherit;font-size:15px;padding:10px;border:1px solid #999;border-radius:8px}
+img.ic{width:84px;height:84px;border-radius:18px;display:block;margin:4px auto 10px}
+</style>
+</head>
+<body>
+<header><h1>勤務表</h1></header>
+<main id="v"></main>
+<script>
+// 勤務表：ホーム画面のアイコン（近道）のページ。
+// このページをホーム画面に置くと「勤務表」のアイコンになり、押すと LINE の勤務表が開く。
+// ここには、組合のデータも、ログインの仕組みも無い。LINE 用のアドレスへ送るだけ。
+(function(){
+  var MINI='https://miniapp.line.me/2013436892-hrep3fSc';   // LINE の勤務表のアドレス（組合員に配る物と同じ）
+  var ua=navigator.userAgent||'';
+  var ANDROID=/Android/i.test(ua),IOS=/iPhone|iPad|iPod/i.test(ua),IN_LINE=/\bLine\/\d/.test(ua);
+  var alone=false;try{alone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}catch(e){}
+  var fromIcon=alone||/[?&]i=1(&|$)/.test(location.search);
+  var HERE=location.origin+location.pathname;
+  // Android：LINE のアプリを名指しで開く（LINE が無い時は、ふつうのアドレスへ）
+  var path=MINI.replace(/^https:\/\//,'');
+  function intent(fb){return 'intent://'+path+'#Intent;scheme=https;package=jp.naver.line.android;'+(fb?'S.browser_fallback_url='+encodeURIComponent(MINI)+';':'')+'end';}
+  var GO=ANDROID?intent(true):MINI;
+  var v=document.getElementById('v'),ask=null,done=false;
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function openBtn(big){return '<a class="btn'+(big?'':' sub')+'" href="'+esc(GO)+'">'+(big?'勤務表を開く':'今すぐ LINE の勤務表を開く')+'</a>';}
+
+  function render(){
+    var h='';
+    if(IN_LINE){
+      h='<h2>Chrome（iPhone は Safari）で開いてください</h2>'
+       +'<p>アイコンは、LINE の中からは置けません。下のボタンで、Chrome（Safari）に切り替えてください。</p>'
+       +'<a class="btn" href="'+esc(HERE)+'?openExternalBrowser=1">Chrome（Safari）で開く</a>'
+       +'<p class="note">開かない時は、下のアドレスを長押しでコピーして、Chrome（Safari）のいちばん上の欄に貼ってください。</p>'
+       +'<input readonly value="'+esc(HERE)+'" onclick="this.select()">';
+    }else if(fromIcon){
+      h='<img class="ic" src="icon-192.png" alt="">'
+       +openBtn(true)
+       +'<p class="note" style="text-align:center">LINE が開きます。</p>';
+    }else if(done){
+      h='<p class="ok">置けました。</p><p>ホーム画面の「勤務表」のアイコンを押すと、LINE の勤務表が開きます。</p><p class="note">このページは閉じて大丈夫です。</p>'+openBtn(false);
+    }else if(ANDROID){
+      h='<img class="ic" src="icon-192.png" alt=""><h2>ホーム画面にアイコンを置く</h2>'
+       +(ask?'<button class="btn" id="inst">アイコンを置く</button><p class="note">「インストール」と聞かれたら、押してください。お金はかかりません。</p>'
+            :'<ol><li>右上（か右下）の「︙」を押す</li><li>「ホーム画面に追加」を押す</li><li>「インストール」を押す</li></ol>')
+       +'<p>置いたアイコンを押すと、LINE の勤務表が開きます。</p>'+openBtn(false);
+    }else if(IOS){
+      h='<img class="ic" src="icon-192.png" alt=""><h2>ホーム画面にアイコンを置く</h2>'
+       +'<ol><li>下（か上）の共有ボタン（四角から矢印が出ている印）を押す</li><li>「ホーム画面に追加」を押す</li><li>右上の「追加」を押す</li></ol>'
+       +'<p>置いたアイコンを押すと、LINE の勤務表が開きます。</p>'+openBtn(false);
+    }else{
+      h='<h2>携帯で開いてください</h2><p>このページは、携帯のホーム画面に「勤務表」のアイコンを置くためのページです。</p>'
+       +'<input readonly value="'+esc(HERE)+'" onclick="this.select()">';
+    }
+    v.innerHTML=h;
+    var b=document.getElementById('inst');
+    if(b)b.onclick=function(){
+      var a=ask;if(!a)return;ask=null;
+      try{a.prompt();if(a.userChoice)a.userChoice.then(function(r){if(r&&r.outcome==='accepted'){done=true;}render();},render);}catch(e){render();}
+    };
+  }
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ask=e;if(!fromIcon&&!IN_LINE)render();});
+  window.addEventListener('appinstalled',function(){done=true;ask=null;if(!fromIcon)render();});
+  render();
+  if(!IN_LINE&&'serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}}
+  // Android でアイコンから開いた時：ボタンを押さなくても LINE が開くか、1回だけ試す（止められた時は、ボタンが残る）
+  if(fromIcon&&ANDROID&&!IN_LINE){setTimeout(function(){try{location.href=intent(false);}catch(e){}},300);}
+})();
+</script>
+</body>
+</html>
