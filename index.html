@@ -35,7 +35,10 @@
     window.__LINE={idToken:t,api:API};
     return fetch(API+'?app=1').then(function(r){if(!r.ok)throw new Error('x');return r.text();}).then(function(h){
       if(h.indexOf('id="app"')<0)throw new Error('x');
+      // 受け取った画面には題が無いので、ここで入れる（無いと、LINE の上の帯に住所が出る）
+      h=h.replace(/<head[^>]*>/i,function(m){return m+'<title>勤務表</title>';});
       document.open();document.write(h);document.close();
+      if(!document.title)document.title='勤務表';
     });
   }).catch(function(){say(NG);});
 })();
